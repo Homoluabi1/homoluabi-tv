@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <title>HomoluabiTV</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      background: #111;
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 100%;
+    }
+
+    /* Center the app like a phone on desktop */
+    .app-shell {
+      max-width: 412px;
+      margin: 0 auto;
+      background: #000;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      width: 100%;
+      height: 62px;
+      background: rgba(0,0,0,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid #222;
+    }
+    .hamburger { cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+    .hamburger span { display: block; width: 24px; height: 2px; background: #fff; }
+    .logo { display: flex; align-items: center; gap: 0; }
+    .logo-box { width: 30px; height: 34px; background: #9de40d; flex-shrink: 0; }
+    .logo-text { font-size: 20px; font-weight: 900; color: #fff; padding-left: 3px; }
+    .logo-tv { color: #9de40d; }
+    .nav-right { display: flex; gap: 12px; align-items: center; }
+    .nav-btn { background: none; border: none; color: #fff; font-size: 18px; cursor: pointer; }
+
+    /* ── SEARCH ── */
+    .search-bar {
+      background: #111;
+      padding: 8px 14px;
+      display: none;
+      border-bottom: 1px solid #222;
+    }
+    .search-bar.open { display: block; }
+    .search-bar input {
+      width: 100%; padding: 8px 14px; border-radius: 20px;
+      border: 1.5px solid #9de40d; background: #1a1a1a;
+      color: #fff; font-size: 14px; outline: none;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      width: 100%;
+      height: 320px;
+      background-image: url(img/android-compact-1.png);
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.2), rgba(0,0,0,0.9));
+      display: flex; flex-direction: column;
+      justify-content: flex-end;
+      padding: 16px;
+    }
+    .hero-text {
+      color: rgba(255,255,255,0.75);
+      font-size: 13px; font-weight: 700;
+      line-height: 1.5; margin-bottom: 10px;
+    }
+    .hero-follow {
+      color: rgba(255,255,255,0.75);
+      font-size: 13px; font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .social-row { display: flex; gap: 10px; }
+    .soc {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 900; color: #fff; text-decoration: none;
+    }
+    .soc-x  { background: #000; border: 1px solid #444; }
+    .soc-fb { background: #1877f2; }
+    .soc-wa { background: #25d366; }
+    .soc-ms { background: #0084ff; }
+    .soc-ig { background: radial-gradient(circle at 30% 107%, #fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%); }
+
+    /* ── GENRE TABS ── */
+    .genre-bar {
+      display: flex; gap: 8px;
+      padding: 10px 14px;
+      overflow-x: auto; white-space: nowrap;
+      background: #000;
+      scrollbar-width: none;
+    }
+    .genre-bar::-webkit-scrollbar { display: none; }
+    .genre-btn {
+      flex-shrink: 0;
+      padding: 5px 16px;
+      border-radius: 20px;
+      border: 1.5px solid #333;
+      background: #0a0a0a;
+      color: #9de40d;
+      font-size: 13px; font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .genre-btn.on { background: #9de40d; color: #000; border-color: #9de40d; }
+
+    /* ── MOVIE GRID ── */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 10px 14px 80px;
+      background: #000;
+    }
+    .mcard {
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #111;
+      aspect-ratio: 3/4;
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .mcard:hover, .mcard:active { transform: scale(1.03); box-shadow: 0 4px 18px rgba(157,228,13,0.35); }
+    .mcard img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mcard.hide { display: none; }
+
+    /* ── BOTTOM NAV ── */
+    .bot-nav {
+      position: fixed;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 100%; max-width: 412px;
+      height: 56px;
+      background: #000;
+      border-top: 1px solid #222;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 100;
+    }
+    .bot-btn {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; gap: 2px;
+      background: none; border: none;
+      color: #555; font-size: 10px; font-weight: 700;
+      cursor: pointer; padding: 6px 0;
+      transition: color 0.18s;
+    }
+    .bot-btn .ico { font-size: 20px; }
+    .bot-btn.on, .bot-btn:hover { color: #9de40d; }
+
+    /* ── SIDE MENU ── */
+    .dim {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200; display: none;
+    }
+    .dim.open { display: block; }
+    .side {
+      position: fixed; top: 0; left: -280px;
+      width: 260px; height: 100%;
+      background: #0c0c0c; border-right: 1px solid #222;
+      z-index: 201;
+      transition: left 0.28s ease;
+      padding-top: 56px;
+    }
+    .side.open { left: 0; }
+    .side-close {
+      position: absolute; top: 12px; right: 14px;
+      font-size: 22px; color: #fff; background: none; border: none; cursor: pointer;
+    }
+    .side-logo {
+      padding: 0 18px 18px;
+      border-bottom: 1px solid #1a1a1a;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .side-logo .logo-box { width: 26px; height: 28px; }
+    .side-logo .logo-text { font-size: 17px; }
+    .side a {
+      display: flex; align-items: center; gap: 12px;
+      padding: 15px 18px;
+      color: #bbb; font-size: 14px; font-weight: 700;
+      border-bottom: 1px solid #151515;
+      text-decoration: none;
+      transition: color 0.18s, background 0.18s;
+    }
+    .side a:hover { color: #9de40d; background: #111; }
+    .side a span { font-size: 18px; }
+
+    /* ── DETAIL PAGE ── */
+    #detail { background: #000; color: #fff; }
+    .det-hero { position: relative; }
+    .det-img { width: 100%; height: 290px; object-fit: cover; display: block; }
+    .det-back {
+      position: absolute; top: 12px; left: 12px;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(0,0,0,0.6); border: none;
+      color: #fff; font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .det-body { padding: 18px 16px 90px; }
+    .det-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+    .det-genres { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 14px; }
+    .det-tag { padding: 3px 12px; border-radius: 12px; background: #9de40d; color: #000; font-size: 12px; font-weight: 800; }
+    .det-desc { color: #888; font-size: 14px; line-height: 1.65; margin-bottom: 22px; }
+    .watch-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 14px; border-radius: 8px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+      text-decoration: none; border: none; color: #fff;
+    }
+    .watch-btn.yt { background: #ff0000; }
+    .watch-btn.nf { background: #e50914; }
+
+    /* ── INNER PAGES ── */
+    .inner { padding: 20px 18px 90px; color: #fff; min-height: 100vh; }
+    .inner h1 { font-size: 22px; font-weight: 900; color: #9de40d; margin-bottom: 14px; }
+    .inner p { color: #999; font-size: 14px; line-height: 1.7; margin-bottom: 12px; }
+    .mem-card { background: #111; border: 1.5px solid #9de40d; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
+    .mem-card h3 { color: #9de40d; font-size: 16px; font-weight: 800; margin-bottom: 5px; }
+    .mem-card p { color: #bbb; font-size: 13px; margin: 0; }
+    .finput {
+      display: block; width: 100%; padding: 11px 13px; margin-bottom: 10px;
+      background: #111; border: 1px solid #2a2a2a; border-radius: 7px;
+      color: #fff; font-size: 14px; outline: none;
+    }
+    .finput:focus { border-color: #9de40d; }
+    textarea.finput { height: 100px; resize: none; }
+    .sub-btn {
+      width: 100%; padding: 13px; background: #9de40d; color: #000;
+      border: none; border-radius: 7px; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    .back-lnk {
+      display: inline-flex; align-items: center; gap: 5px;
+      color: #9de40d; font-size: 13px; font-weight: 700;
+      background: none; border: none; cursor: pointer; margin-bottom: 18px;
+    }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 66px; left: 50%; transform: translateX(-50%);
+      background: #9de40d; color: #000; padding: 9px 20px;
+      border-radius: 20px; font-weight: 800; font-size: 13px;
+      z-index: 999; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- DIM + SIDE MENU -->
+  <div class="dim" id="dim" onclick="closeSide()"></div>
+  <div class="side" id="side">
+    <button class="side-close" onclick="closeSide()">✕</button>
+    <div class="side-logo">
+      <div class="logo-box"></div>
+      <span class="logo-text">Homoluabi<span class="logo-tv">TV</span></span>
+    </div>
+    <a href="#" onclick="go('home')"><span>🏠</span> Home</a>
+    <a href="#" onclick="go('about')"><span>ℹ️</span> About Us</a>
+    <a href="#" onclick="go('membership')"><span>⭐</span> Membership</a>
+    <a href="#" onclick="go('contact')"><span>✉️</span> Contact Us</a>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ════ HOME ════ -->
+  <div id="home" class="page active">
+
+    <div class="navbar">
+      <div class="hamburger" onclick="openSide()">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="logo">
+        <div class="logo-box"></div>
+        <span class="logo-text">Homoluabi<span class="logo-tv">TV</span></span>
+      </div>
+      <div class="nav-right">
+        <button class="nav-btn" onclick="toggleSearch()">🔍</button>
+        <button class="nav-btn">👤</button>
+      </div>
+    </div>
+
+    <div class="search-bar" id="searchBar">
+      <input type="text" placeholder="Search movies..." oninput="searchMovies(this.value)" />
+    </div>
+
+    <div class="hero">
+      <div class="hero-overlay">
+        <p class="hero-text">HomoluabiTv is a new free Movies Streaming platform that connects you to your favourite movies on youtube.</p>
+        <p class="hero-follow">Follow us on our various social media platforms below</p>
+        <div class="social-row">
+          <a href="#" class="soc soc-x">𝕏</a>
+          <a href="#" class="soc soc-fb">f</a>
+          <a href="#" class="soc soc-wa">W</a>
+          <a href="#" class="soc soc-ms">M</a>
+          <a href="#" class="soc soc-ig">ig</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="genre-bar">
+      <button class="genre-btn on" onclick="filterG('all',this)">All</button>
+      <button class="genre-btn" onclick="filterG('action',this)">Action</button>
+      <button class="genre-btn" onclick="filterG('sci-fi',this)">Sci-fi</button>
+      <button class="genre-btn" onclick="filterG('comedy',this)">Comedy</button>
+      <button class="genre-btn" onclick="filterG('suspense',this)">Suspense</button>
+      <button class="genre-btn" onclick="filterG('romance',this)">Romance</button>
+      <button class="genre-btn" onclick="filterG('drama',this)">Drama</button>
+    </div>
+
+    <div class="movie-grid" id="grid">
+      <div class="mcard" onclick="openMovie('love-first-lie')" data-g="romance drama" data-t="love at first lie">
+        <img src="img/love-at-first-lie.png" alt="Love at First Lie" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('love-every-word')" data-g="romance drama" data-t="love in every word">
+        <img src="img/love-in-everyworld-1.png" alt="Love in Every Word" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('love-every-word-2')" data-g="romance drama" data-t="love in every word 2">
+        <img src="img/love-in-everyworld-2.png" alt="Love in Every Word 2" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('wedding-party')" data-g="comedy romance" data-t="the wedding party">
+        <img src="img/the-wedding-party1.png" alt="The Wedding Party" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('to-be-friend')" data-g="drama suspense" data-t="to be a friend">
+        <img src="img/to-be-a-friend.png" alt="To Be a Friend" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('chief-daddy')" data-g="comedy" data-t="chief daddy">
+        <img src="img/chief-daddy.png" alt="Chief Daddy" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('fame-fury')" data-g="drama romance suspense" data-t="fame and fury">
+        <img src="img/fame-and-fury.png" alt="Fame and Fury" loading="lazy" />
+      </div>
+      <div class="mcard" onclick="openMovie('wedding-party-2')" data-g="comedy romance" data-t="the wedding party 2">
+        <img src="img/the-wedding-party2.png" alt="The Wedding Party 2" loading="lazy" />
+      </div>
+    </div>
+
+    <div class="bot-nav">
+      <button class="bot-btn on"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn" onclick="go('about')"><span class="ico">ℹ️</span>About</button>
+      <button class="bot-btn" onclick="go('membership')"><span class="ico">⭐</span>Members</button>
+      <button class="bot-btn" onclick="go('contact')"><span class="ico">✉️</span>Contact</button>
+    </div>
+  </div>
+
+  <!-- ════ DETAIL ════ -->
+  <div id="detail" class="page">
+    <div class="det-hero">
+      <img class="det-img" id="dImg" src="" alt="" />
+      <button class="det-back" onclick="go('home')">←</button>
+    </div>
+    <div class="det-body">
+      <div class="det-title" id="dTitle"></div>
+      <div class="det-genres" id="dGenres"></div>
+      <div class="det-desc" id="dDesc"></div>
+      <a id="dBtn" class="watch-btn yt" href="#" target="_blank">▶ &nbsp;<span id="dBtnTxt">Watch Now</span></a>
+    </div>
+    <div class="bot-nav">
+      <button class="bot-btn" onclick="go('home')"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn" onclick="go('about')"><span class="ico">ℹ️</span>About</button>
+      <button class="bot-btn" onclick="go('membership')"><span class="ico">⭐</span>Members</button>
+      <button class="bot-btn" onclick="go('contact')"><span class="ico">✉️</span>Contact</button>
+    </div>
+  </div>
+
+  <!-- ════ ABOUT ════ -->
+  <div id="about" class="page">
+    <div class="navbar">
+      <button class="back-lnk" onclick="go('home')" style="color:#fff;font-size:20px;">←</button>
+      <div class="logo"><div class="logo-box"></div><span class="logo-text">Homoluabi<span class="logo-tv">TV</span></span></div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="inner">
+      <h1>About Us</h1>
+      <p>HomoluabiTV is a free Nollywood streaming platform connecting you to the best Nigerian films on YouTube and Netflix.</p>
+      <p>We curate the finest content — from viral love stories to blockbuster comedies — all in one place, completely free.</p>
+      <p>Our mission is to make quality Nigerian storytelling accessible to everyone, everywhere.</p>
+    </div>
+    <div class="bot-nav">
+      <button class="bot-btn" onclick="go('home')"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn on"><span class="ico">ℹ️</span>About</button>
+      <button class="bot-btn" onclick="go('membership')"><span class="ico">⭐</span>Members</button>
+      <button class="bot-btn" onclick="go('contact')"><span class="ico">✉️</span>Contact</button>
+    </div>
+  </div>
+
+  <!-- ════ MEMBERSHIP ════ -->
+  <div id="membership" class="page">
+    <div class="navbar">
+      <button class="nav-btn" onclick="go('home')" style="font-size:20px;">←</button>
+      <div class="logo"><div class="logo-box"></div><span class="logo-text">Homoluabi<span class="logo-tv">TV</span></span></div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="inner">
+      <h1>Membership</h1>
+      <p>Join the HomoluabiTV community and get exclusive perks.</p>
+      <div class="mem-card"><h3>🎬 Free Member</h3><p>Access all movies with no subscription. Always free.</p></div>
+      <div class="mem-card"><h3>⭐ Premium Member</h3><p>Early access to new movies, no ads, exclusive content. Coming soon!</p></div>
+      <div class="mem-card"><h3>👑 VIP Member</h3><p>Everything in Premium plus invites to exclusive Nollywood screenings. Coming soon!</p></div>
+    </div>
+    <div class="bot-nav">
+      <button class="bot-btn" onclick="go('home')"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn" onclick="go('about')"><span class="ico">ℹ️</span>About</button>
+      <button class="bot-btn on"><span class="ico">⭐</span>Members</button>
+      <button class="bot-btn" onclick="go('contact')"><span class="ico">✉️</span>Contact</button>
+    </div>
+  </div>
+
+  <!-- ════ CONTACT ════ -->
+  <div id="contact" class="page">
+    <div class="navbar">
+      <button class="nav-btn" onclick="go('home')" style="font-size:20px;">←</button>
+      <div class="logo"><div class="logo-box"></div><span class="logo-text">Homoluabi<span class="logo-tv">TV</span></span></div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="inner">
+      <h1>Contact Us</h1>
+      <p>Have a question or movie suggestion? We'd love to hear from you.</p>
+      <input class="finput" type="text" placeholder="Your Name" />
+      <input class="finput" type="email" placeholder="Your Email" />
+      <textarea class="finput" placeholder="Your message..."></textarea>
+      <button class="sub-btn" onclick="toast('Message sent! We\'ll get back to you soon 🎬')">Send Message</button>
+    </div>
+    <div class="bot-nav">
+      <button class="bot-btn" onclick="go('home')"><span class="ico">🏠</span>Home</button>
+      <button class="bot-btn" onclick="go('about')"><span class="ico">ℹ️</span>About</button>
+      <button class="bot-btn" onclick="go('membership')"><span class="ico">⭐</span>Members</button>
+      <button class="bot-btn on"><span class="ico">✉️</span>Contact</button>
+    </div>
+  </div>
+
+</div><!-- end app-shell -->
+
+<script>
+const DB = {
+  'love-first-lie':    {title:'Love at First Lie',               genres:['Romance','Drama'],           desc:'A romantic drama about deception, love and second chances. Starring Omowumi Dada and Eso Dike.',                                         img:'img/love-at-first-lie.png',    p:'yt', link:'https://www.youtube.com/watch?v=2t4sII_peMg'},
+  'love-every-word':   {title:'Love in Every Word',              genres:['Romance','Drama'],           desc:'The viral Nollywood sensation with 28M+ YouTube views! Starring Uzor Arukwe, Bambam, Amanda Iriekpen and Susan Jimah.',               img:'img/love-in-everyworld-1.png', p:'yt', link:'https://www.youtube.com/watch?v=bslcx4LRFL0'},
+  'love-every-word-2': {title:'Love in Every Word 2: The Wedding',genres:['Romance','Drama'],          desc:'Odogwu and Achalugo are finally getting married! Hit 6M views within 24 hours. An Omoni Oboli film.',                                   img:'img/love-in-everyworld-2.png', p:'yt', link:'https://www.youtube.com/watch?v=OQQaDqLCgKg'},
+  'wedding-party':     {title:'The Wedding Party',               genres:['Comedy','Romance'],          desc:"Nigeria's highest-grossing film at the time. A chaotic, hilarious wedding you'll never forget.",                                        img:'img/the-wedding-party1.png',   p:'nf', link:'https://www.netflix.com/title/80168845'},
+  'to-be-friend':      {title:'To Be a Friend',                  genres:['Drama','Suspense'],          desc:'A gripping drama about friendship, loyalty and betrayal. Starring Bimbo Ademoye, Kunle Remi and Uzor Arukwe.',                          img:'img/to-be-a-friend.png',       p:'yt', link:'https://www.youtube.com/watch?v=JvLGdA-7lZ8'},
+  'chief-daddy':       {title:'Chief Daddy',                     genres:['Comedy'],                   desc:'When a wealthy patriarch dies, his dysfunctional family battles over his estate in this hilarious Nollywood blockbuster.',               img:'img/chief-daddy.png',          p:'nf', link:'https://www.netflix.com/title/81074015'},
+  'fame-fury':         {title:'Fame and Fury',                   genres:['Drama','Romance','Suspense'],desc:'A passionate drama about love, fame and ambition. Starring Bimbo Ademoye, Daniel Etim Effiong and Uzor Arukwe.',                      img:'img/fame-and-fury.png',        p:'yt', link:'https://www.youtube.com/watch?v=qNHF0Dyo9Tw'},
+  'wedding-party-2':   {title:'The Wedding Party 2: Destination Dubai',genres:['Comedy','Romance'],   desc:'The sequel takes the chaos to Dubai! More laughs, more family drama, and more unforgettable moments.',                                   img:'img/the-wedding-party2.png',   p:'nf', link:'https://www.netflix.com/title/81002017'},
+};
+
+function go(pg) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pg).classList.add('active');
+  window.scrollTo(0,0);
+  closeSide();
+}
+function openSide() { document.getElementById('side').classList.add('open'); document.getElementById('dim').classList.add('open'); }
+function closeSide() { document.getElementById('side').classList.remove('open'); document.getElementById('dim').classList.remove('open'); }
+function toggleSearch() { document.getElementById('searchBar').classList.toggle('open'); }
+function searchMovies(q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.mcard').forEach(c => { c.classList.toggle('hide', q.length>0 && !c.dataset.t.includes(q)); });
+}
+function filterG(g, el) {
+  document.querySelectorAll('.genre-btn').forEach(b => b.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.mcard').forEach(c => { c.classList.toggle('hide', g!=='all' && !c.dataset.g.includes(g)); });
+}
+function openMovie(id) {
+  const m = DB[id]; if(!m) return;
+  document.getElementById('dImg').src = m.img;
+  document.getElementById('dImg').alt = m.title;
+  document.getElementById('dTitle').textContent = m.title;
+  document.getElementById('dGenres').innerHTML = m.genres.map(g=>`<span class="det-tag">${g}</span>`).join('');
+  document.getElementById('dDesc').textContent = m.desc;
+  const btn = document.getElementById('dBtn');
+  btn.href = m.link;
+  btn.className = 'watch-btn ' + m.p;
+  document.getElementById('dBtnTxt').textContent = m.p==='yt' ? 'Watch on YouTube' : 'Watch on Netflix';
+  go('detail');
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
